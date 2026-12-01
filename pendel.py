@@ -34,6 +34,22 @@ max_angle = np.array([
 delta_angle = max_angle - initial_angle
 delta_angle = np.radians(delta_angle)
 
+# Uncertainties
+# Gravity in Sweden is between 9.81 and 9.83; 9.82 +/- 0.01
+u_gravity = 0.01
+
+# Uncertainty of masses; scale has uncertainty of 1g
+u_mass_ball = 0.001
+u_mass_pendulum = 0.001
+
+# Measured with a ruler, assumed 1mm uncertainty
+u_radius_mass_center_ball = 0.001
+u_radius_mass_center_pendulum_with_ball = 0.001
+
+# Calculate using standard deviation
+u_period_time = np.std(period_time, ddof=1) / np.sqrt(len(period_time))
+u_delta_angle = np.std(delta_angle, ddof=1) / np.sqrt(len(delta_angle))
+
 # Model 1
 velocity_1 = (combined_mass / mass_ball) * np.sqrt(2 * gravity * radius_mass_center_pendulum_with_ball * (1 - np.cos(delta_angle)))
 
@@ -43,4 +59,24 @@ velocity_2 = gravity * period_time * (combined_mass / mass_ball) * (radius_mass_
 print(velocity_1, np.average(velocity_1[:7]), np.average(velocity_1[8:15]), np.average(velocity_1[16:]))
 print(velocity_2, np.average(velocity_2[:7]), np.average(velocity_2[8:15]), np.average(velocity_2[16:]))
 
-# Maybe add plots for 0:7, 8:15 and 16:23 respectively? And linreg?
+# Combined uncertainties for model 2
+# partial derivatives for velocity_2 derived over its component variables
+vd_gravity = period_time * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_period_time = gravity * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_mass_ball = gravity * period_time * (mass_pendulum / (mass_ball ** 2)) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_mass_pendulum = gravity * period_time * (1 / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_radius_mass_center_pendulum_with_ball = gravity * period_time * (combined_mass / mass_ball) * (1 / radius_mass_center_ball) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_radius_mass_center_ball = gravity * period_time * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / (radius_mass_center_ball ** 2)) * np.sqrt((1 - np.cos(delta_angle)) / (2 * np.pi ** 2))
+vd_delta_angle = gravity * period_time * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * (np.sin(delta_angle) / (2 * np.sqrt((1 - np.cos(delta_angle)) * 2 * np.pi**2)))
+
+u_velocity_2 = np.sqrt(
+  vd_gravity * u_gravity +
+  vd_period_time * u_period_time +
+  vd_mass_ball * u_mass_ball +
+  vd_mass_pendulum * u_mass_pendulum +
+  vd_radius_mass_center_pendulum_with_ball * u_radius_mass_center_pendulum_with_ball +
+  vd_radius_mass_center_ball * u_radius_mass_center_ball +
+  vd_delta_angle * u_delta_angle
+)
+
+print(u_velocity_2)
