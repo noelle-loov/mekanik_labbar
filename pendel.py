@@ -88,13 +88,13 @@ vd_radius_mass_center_ball = gravity * period_times * (combined_mass / mass_ball
 vd_delta_angle = gravity * period_times * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * (np.sin(average_angles) / (2 * np.sqrt((1 - np.cos(average_angles)) * 2 * np.pi**2)))
 
 u_velocity_2 = np.sqrt(
-  vd_gravity * u_gravity +
-  vd_period_time * u_period_time +
-  vd_mass_ball * u_mass_ball +
-  vd_mass_pendulum * u_mass_pendulum +
-  vd_radius_mass_center_pendulum_with_ball * u_radius_mass_center_pendulum_with_ball +
-  vd_radius_mass_center_ball * u_radius_mass_center_ball +
-  vd_delta_angle * u_delta_angle
+  ((vd_gravity * u_gravity) ** 2) +
+  ((vd_period_time * u_period_time) ** 2) +
+  ((vd_mass_ball * u_mass_ball) ** 2) +
+  ((vd_mass_pendulum * u_mass_pendulum) ** 2) +
+  ((vd_radius_mass_center_pendulum_with_ball * u_radius_mass_center_pendulum_with_ball) ** 2) +
+  ((vd_radius_mass_center_ball * u_radius_mass_center_ball) ** 2) +
+  ((vd_delta_angle * u_delta_angle) ** 2)
 )
 
 print("Combined uncertainties for model 2 (per series): ", u_velocity_2)
