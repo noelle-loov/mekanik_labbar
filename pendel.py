@@ -23,6 +23,7 @@ period_time = np.array([
 period_time_1 = np.average(period_time[:7])
 period_time_2 = np.average(period_time[7:14])
 period_time_3 = np.average(period_time[14:])
+print("average period times (per series):", [period_time_1, period_time_2, period_time_3])
 period_times = np.array([period_time_1, period_time_2, period_time_3])
 
 initial_angle = np.array([
@@ -41,6 +42,7 @@ delta_angle = np.radians(delta_angle)
 average_angle_1 = np.average(delta_angle[:8])
 average_angle_2 = np.average(delta_angle[8:16])
 average_angle_3 = np.average(delta_angle[16:])
+print("average angles (per series, degrees):", np.degrees([average_angle_1, average_angle_2, average_angle_3]))
 average_angles = np.array([average_angle_1, average_angle_2, average_angle_3])
 
 # Uncertainties
@@ -49,11 +51,16 @@ u_gravity = 0.010
 
 # Uncertainty of masses; scale has uncertainty of 1g
 u_mass_ball = 0.0010
+alt_u_ball = 0.0010 / np.sqrt(3)
 u_mass_pendulum = 0.0010
+alt_u_pendulum = 0.0010 / np.sqrt(3)
+print("alternative uncertainties: ", alt_u_ball)
 
 # Measured with a ruler, assumed 1mm uncertainty
 u_radius_mass_center_ball = 0.0010
+alt_u_radius_mass_center_ball = 0.0010 / np.sqrt(3)
 u_radius_mass_center_pendulum_with_ball = 0.0010
+alt_u_radius_mass_center_pendulum_with_ball = 0.0010 / np.sqrt(3)
 
 # Calculate using standard deviation
 u_period_time_1 = np.std(period_time[:7], ddof=1) / np.sqrt(7)
@@ -66,7 +73,9 @@ u_delta_angle_1 = np.std(delta_angle[:8], ddof=1) / np.sqrt(8)
 u_delta_angle_2 = np.std(delta_angle[8:16], ddof=1) / np.sqrt(8)
 u_delta_angle_3 = np.std(delta_angle[16:], ddof=1) / np.sqrt(8)
 u_delta_angle = np.array([u_delta_angle_1, u_delta_angle_2, u_delta_angle_3])
-print("delta angle uncertainties (per series):", u_delta_angle)
+alt_u_delta_angle = np.array([u_delta_angle_1, np.radians(0.25 / np.sqrt(3)), np.radians(0.25 / np.sqrt(3))]) # resolution of .25 degrees
+print("delta angle uncertainties (per series, degrees):", np.degrees(u_delta_angle))
+print("Angles but fixed (using resolution for series 2 and 3, radians): ", alt_u_delta_angle)
 
 # Model 1
 velocity_1 = (combined_mass / mass_ball) * np.sqrt(2 * gravity * radius_mass_center_pendulum_with_ball * (1 - np.cos(average_angles)))
@@ -100,3 +109,23 @@ u_velocity_2 = np.sqrt(
 print("Combined uncertainties for model 2 (per series): ", u_velocity_2)
 print("Adjusted uncertainty 68.27% with dof = 6 (7-1): ", u_velocity_2 * 1.09)
 print("Adjusted uncertainty 95.45% with dof = 6 (7-1): ", u_velocity_2 * 2.45)
+
+# Alternative uncertainty calculation using resolution for delta angle, and using the alternative uncertainty for mass and radius measurements
+alt_vd_mass_ball = gravity * period_times * (mass_pendulum / (mass_ball ** 2)) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(average_angles)) / (2 * np.pi ** 2))
+alt_vd_mass_pendulum = gravity * period_times * (1 / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * np.sqrt((1 - np.cos(average_angles)) / (2 * np.pi ** 2))
+alt_vd_radius_mass_center_pendulum_with_ball = gravity * period_times * (combined_mass / mass_ball) * (1 / radius_mass_center_ball) * np.sqrt((1 - np.cos(average_angles)) / (2 * np.pi ** 2))
+alt_vd_radius_mass_center_ball = gravity * period_times * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / (radius_mass_center_ball ** 2)) * np.sqrt((1 - np.cos(average_angles)) / (2 * np.pi ** 2))
+alt_vd_delta_angle = gravity * period_times * (combined_mass / mass_ball) * (radius_mass_center_pendulum_with_ball / radius_mass_center_ball) * (np.sin(average_angles) / (2 * np.sqrt((1 - np.cos(average_angles)) * 2 * np.pi**2)))
+
+alt_u_velocity_2 = np.sqrt(
+  ((vd_gravity * u_gravity) ** 2) +
+  ((vd_period_time * u_period_time) ** 2) +
+  ((alt_vd_mass_ball * alt_u_ball) ** 2) +
+  ((alt_vd_mass_pendulum * alt_u_pendulum) ** 2) +
+  ((alt_vd_radius_mass_center_pendulum_with_ball * alt_u_radius_mass_center_pendulum_with_ball) ** 2) +
+  ((alt_vd_radius_mass_center_ball * alt_u_radius_mass_center_ball) ** 2) +
+  ((alt_vd_delta_angle * alt_u_delta_angle) ** 2)
+)
+print("Alternative combined uncertainties for model 2 (per series): ", alt_u_velocity_2)
+print("Adjusted alternative uncertainty 68.27% with dof = 6 (7-1): ", alt_u_velocity_2 * 1.09)
+print("Adjusted alternative uncertainty 95.45% with dof = 6 (7-1): ", alt_u_velocity_2 * 2.45)
